@@ -19,10 +19,11 @@ def compute_cc_dist() -> dict[str, dict[str, int]]:
 	return cc_dist
 
 
+cc_dist = compute_cc_dist()
+
+
 def solve(data: str) -> tuple[int, int]:
 	data = data.strip()
-
-	cc_dist = compute_cc_dist()
 
 	d = 0
 	data = "r" + data
