@@ -5,18 +5,29 @@ import sys
 checkpoints = "roygbv"
 
 
+def compute_cc_dist() -> dict[str, dict[str, int]]:
+	cc_dist = {}
+	for i, c1 in enumerate(checkpoints):
+		cc_dist[c1] = {}
+		for j, c2 in enumerate(checkpoints):
+			if i == j:
+				cc_dist[c1][c2] = len(checkpoints)
+			elif j > i:
+				cc_dist[c1][c2] = j - i
+			else:
+				cc_dist[c1][c2] = len(checkpoints) - (i - j)
+	return cc_dist
+
+
 def solve(data: str) -> tuple[int, int]:
 	data = data.strip()
 
-	d = 0
-	i = 0
+	cc_dist = compute_cc_dist()
 
-	for c in data:
-		d += 1
-		i = (i + 1) % len(checkpoints)
-		while checkpoints[i] != c:
-			d += 1
-			i = (i + 1) % len(checkpoints)
+	d = 0
+	data = "r" + data
+	for i in range(len(data) - 1):
+		d += cc_dist[data[i]][data[i + 1]]
 
 	return (d, 0)
 
