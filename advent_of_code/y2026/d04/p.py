@@ -1,57 +1,25 @@
 #!/usr/bin/env python3
 
-import itertools
 import sys
 
-from tqdm import tqdm
 
-color = "roygbv"
+def solve_barcode(barcode: str) -> int:
+	for size in range(1, len(barcode) + 1):
+		for index in range(size):
+			slot = None
+			for i in range(index, len(barcode), size):
+				if barcode[i] == "?":
+					continue
 
-
-def is_instruction_match_barcode(barcode: str, instruction: str) -> bool:
-	size = len(barcode)
-	instruction_size = len(instruction)
-
-	for i in range(size):
-		if barcode[i] != "?" and barcode[i] != instruction[i % instruction_size]:
-			return False
-
-	return True
-
-
-def smallest_instruction(barcode: str) -> str:
-	size = len(barcode)
-	free_space_index_list = [i for i, c in enumerate(barcode) if c == "?"]
-	free_space_size = len(free_space_index_list)
-
-	if free_space_size == 0:
-		for i in range(1, size + 1):
-			instruction = barcode[:i]
-			if is_instruction_match_barcode(barcode, instruction):
-				return instruction
-
-	best = (size + 1, None)
-
-	for perm in tqdm(
-		itertools.product(color, repeat=free_space_size),
-		total=len(color) ** free_space_size,
-	):
-		instruction = list(barcode)
-		for i, c in zip(free_space_index_list, perm, strict=True):
-			instruction[i] = c
-		instruction = "".join(instruction)
-		# print("instruction:", instruction)
-
-		for i in range(1, min(size, best[0]) + 1):
-			instruction_part = instruction[:i]
-			# print("instruction_part:", instruction_part)
-			# print("i:", i)
-			if is_instruction_match_barcode(barcode, instruction_part):
-				best = (i, instruction_part)
-				break
-
-	if best[1] is not None:
-		return best[1]
+				if slot is None:
+					slot = barcode[i]
+				elif slot != barcode[i]:
+					break
+			else:
+				continue
+			break
+		else:
+			return size
 
 	raise ValueError(f"no instruction found for barcode {barcode}")
 
@@ -61,10 +29,10 @@ def solve(data: str) -> tuple[int, int]:
 
 	p1 = 0
 	for line in lines:
-		p1 += len(smallest_instruction(line))
+		p1 += solve_barcode(line)
 
 	final_boss_barcode = data.replace("\n", "")
-	p2 = len(smallest_instruction(final_boss_barcode))
+	p2 = solve_barcode(final_boss_barcode)
 
 	return (p1, p2)
 
@@ -84,13 +52,13 @@ test_smallest_instruction = (
 	),
 )
 for barcode, expected in test_smallest_instruction:
-	got = smallest_instruction(barcode)
-	assert len(expected) == len(got), (
-		f"smallest_instruction test failed for {barcode}: "
-		f"expected len({expected}) == {len(expected)}, got len({got}) == {len(got)}"
+	got = solve_barcode(barcode)
+	assert len(expected) == got, (
+		f"solve_barcode test failed for {barcode}: "
+		f"expected len({expected}) == {len(expected)}, got {got}"
 	)
 
-test = """\
+test_p1 = """\
 rgbrgbrgbr
 ?rv
 o??v???y
@@ -98,13 +66,32 @@ o??v???y
 ??b?????
 ???
 """
-expected = (16, 16)
-got = solve(test)
-assert expected[0] == got[0], (
-	f"part 1 test failed: expected {expected[0]}, got {got[0]}"
+expected_p1 = 16
+got_p1, _ = solve(test_p1)
+assert expected_p1 == got_p1, (
+	f"part 1 test failed: expected {expected_p1}, got {got_p1}"
 )
-assert expected[1] == got[1], (
-	f"part 2 test failed: expected {expected[1]}, got {got[1]}"
+
+test_p2 = """\
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+"""
+expected_p2 = 16
+_, got_p2 = solve(test_p2)
+assert expected_p2 == got_p2, (
+	f"part 2 test failed: expected {expected_p2}, got {got_p2}"
 )
 
 
