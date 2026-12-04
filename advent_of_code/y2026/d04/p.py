@@ -3,6 +3,8 @@
 import itertools
 import sys
 
+from tqdm import tqdm
+
 color = "roygbv"
 
 
@@ -20,8 +22,11 @@ def is_instruction_match_barcode(barcode: str, instruction: str) -> bool:
 def smallest_instruction(barcode: str) -> str:
 	size = len(barcode)
 
-	for perm in itertools.chain.from_iterable(
-		itertools.product(color, repeat=k) for k in range(1, size + 1)
+	for perm in tqdm(
+		itertools.chain.from_iterable(
+			itertools.product(color, repeat=k) for k in range(1, size + 1)
+		),
+		total=sum(len(color) ** k for k in range(1, size + 1)),
 	):
 		instruction = "".join(perm)
 		if is_instruction_match_barcode(barcode, instruction):
@@ -37,7 +42,10 @@ def solve(data: str) -> tuple[int, int]:
 	for line in lines:
 		p1 += len(smallest_instruction(line))
 
-	return (p1, 0)
+	final_boss_barcode = data.replace("\n", "")
+	p2 = len(smallest_instruction(final_boss_barcode))
+
+	return (p1, p2)
 
 
 test_smallest_instruction = (
@@ -49,12 +57,16 @@ test_smallest_instruction = (
 	("??bg?v??", "rvbg"),
 	("??b?????", "b"),
 	("???", "r"),
+	(
+		"rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r",
+		"rrovbrgogryybvro",
+	),
 )
 for barcode, expected in test_smallest_instruction:
 	got = smallest_instruction(barcode)
 	assert expected == got, (
 		f"smallest_instruction test failed for {barcode}: "
-		f"expected {expected}, got {got}"
+		f"expected len({expected}) == {len(expected)}, got len({got}) == {len(got)}"
 	)
 
 test = """\
@@ -65,7 +77,7 @@ o??v???y
 ??b?????
 ???
 """
-expected = (16, 0)
+expected = (16, 16)
 got = solve(test)
 assert expected[0] == got[0], (
 	f"part 1 test failed: expected {expected[0]}, got {got[0]}"
