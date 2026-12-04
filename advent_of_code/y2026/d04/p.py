@@ -21,16 +21,37 @@ def is_instruction_match_barcode(barcode: str, instruction: str) -> bool:
 
 def smallest_instruction(barcode: str) -> str:
 	size = len(barcode)
+	free_space_index_list = [i for i, c in enumerate(barcode) if c == "?"]
+	free_space_size = len(free_space_index_list)
+
+	if free_space_size == 0:
+		for i in range(1, size + 1):
+			instruction = barcode[:i]
+			if is_instruction_match_barcode(barcode, instruction):
+				return instruction
+
+	best = (size + 1, None)
 
 	for perm in tqdm(
-		itertools.chain.from_iterable(
-			itertools.product(color, repeat=k) for k in range(1, size + 1)
-		),
-		total=sum(len(color) ** k for k in range(1, size + 1)),
+		itertools.product(color, repeat=free_space_size),
+		total=len(color) ** free_space_size,
 	):
-		instruction = "".join(perm)
-		if is_instruction_match_barcode(barcode, instruction):
-			return instruction
+		instruction = list(barcode)
+		for i, c in zip(free_space_index_list, perm, strict=True):
+			instruction[i] = c
+		instruction = "".join(instruction)
+		# print("instruction:", instruction)
+
+		for i in range(1, min(size, best[0]) + 1):
+			instruction_part = instruction[:i]
+			# print("instruction_part:", instruction_part)
+			# print("i:", i)
+			if is_instruction_match_barcode(barcode, instruction_part):
+				best = (i, instruction_part)
+				break
+
+	if best[1] is not None:
+		return best[1]
 
 	raise ValueError(f"no instruction found for barcode {barcode}")
 
@@ -64,7 +85,7 @@ test_smallest_instruction = (
 )
 for barcode, expected in test_smallest_instruction:
 	got = smallest_instruction(barcode)
-	assert expected == got, (
+	assert len(expected) == len(got), (
 		f"smallest_instruction test failed for {barcode}: "
 		f"expected len({expected}) == {len(expected)}, got len({got}) == {len(got)}"
 	)
