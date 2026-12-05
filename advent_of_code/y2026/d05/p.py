@@ -31,6 +31,13 @@ def execute_op(n: int, op: str) -> int:
 	raise ValueError(f"unknown operation: {op}")
 
 
+def execute_microwave_op(n: int, op: str) -> int:
+	new = execute_op(n, op)
+	if new < 0 or new > 9999:
+		return n
+	return new
+
+
 def solve(data: str) -> tuple[int, int]:
 	op_list = data.split()
 
@@ -40,12 +47,24 @@ def solve(data: str) -> tuple[int, int]:
 		for perm in itertools.product(op_list, repeat=size):
 			n = 0
 			for op in perm:
-				n = execute_op(n, op)
+				n = execute_microwave_op(n, op)
 			p1_set.add(n)
 
 	p1 = sum(p1_set)
 
-	return (p1, 0)
+	p2_queue = [0]
+	p2_seen: set[int] = set()
+	while p2_queue:
+		n = p2_queue.pop(0)
+		for op in op_list:
+			new = execute_microwave_op(n, op)
+			if new not in p2_seen:
+				p2_seen.add(new)
+				p2_queue.append(new)
+
+	p2 = sum(p2_seen)
+
+	return (p1, p2)
 
 
 test_execute_op = [
@@ -71,7 +90,7 @@ for n, op, expected in test_execute_op:
 test = """\
 [9] [*9] [/2] [1->9] [oct] [bksp]
 """
-expected = (4268, 0)
+expected = (4268, 35332647)
 got = solve(test)
 assert expected[0] == got[0], (
 	f"part 1 test failed: expected {expected[0]}, got {got[0]}"
