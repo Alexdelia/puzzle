@@ -1,121 +1,73 @@
 #!/usr/bin/env python3
 
+import math
 import sys
+from collections import defaultdict
 
 
-def build_graph(lines: list[str]) -> dict[int, list[int]]:
-	g = {}
+def build_graph(lines: list[str]) -> dict[int, set[int]]:
+	graph: dict[int, set[int]] = defaultdict(set)
 
 	for line in lines:
-		a, b_concat = line.split("-")
-		b = b_concat.split(",")
+		node_text, neighbour_text = line.split("-")
+		node = int(node_text)
+		for neighbour in map(int, neighbour_text.split(",")):
+			graph[node].add(neighbour)
+			graph[neighbour].add(node)
 
-		a = int(a)
-		b = [int(x) for x in b]
-
-		if a not in g:
-			g[a] = []
-		g[a].extend(b)
-
-		for b_node in b:
-			if b_node not in g:
-				g[b_node] = []
-			g[b_node].append(a)
-
-	return g
+	return dict(graph)
 
 
-def build_grid(graph: dict[int, list[int]]) -> list[list[int]]:
-	grid_corner_list = []
-	grid_edge_list = []
-	grid_center_list = []
-	for node, edge_list in graph.items():
-		if len(edge_list) == 2:
-			grid_corner_list.append(node)
-		elif len(edge_list) == 3:
-			grid_edge_list.append(node)
-		elif len(edge_list) == 4:
-			grid_center_list.append(node)
-		else:
+def validate_degree(graph: dict[int, set[int]]) -> None:
+	for node, neighbour_set in graph.items():
+		if len(neighbour_set) not in (2, 3, 4):
 			raise ValueError(
-				f"node {node} has {len(edge_list)} edges, which is invalid for a grid."
+				f"node {node} has {len(neighbour_set)} edges, which is invalid for a grid."
 			)
 
-	size = (len(grid_edge_list) // 4) + 2
-	grid = [[-1 for _ in range(size)] for _ in range(size)]
 
-	grid[0][0] = grid_corner_list.pop()
-	# grid[0][1] = graph[grid[0][0]][0]
-	# grid[1][0] = graph[grid[0][0]][1]
-	# grid_edge_list.remove(grid[0][1])
-	# grid_edge_list.remove(grid[1][0])
+def place(candidate_set: set[int], unplaced: set[int], y: int, x: int) -> int:
+	match = candidate_set & unplaced
+	if not match:
+		raise ValueError(f"no node found for ({y}, {x})")
+	node = match.pop()
+	unplaced.remove(node)
+	return node
 
-	# fill all edge until corner on x = 0
+
+def build_grid(graph: dict[int, set[int]]) -> list[list[int]]:
+	validate_degree(graph)
+
+	size = math.isqrt(len(graph))
+	corner_set = {
+		node for node, neighbour_set in graph.items() if len(neighbour_set) == 2
+	}
+	border_set = {
+		node for node, neighbour_set in graph.items() if len(neighbour_set) < 4
+	}
+	unplaced = set(graph)
+	grid = [[-1] * size for _ in range(size)]
+
+	grid[0][0] = place(corner_set, unplaced, 0, 0)
 	for y in range(1, size):
-		left_node = grid[y - 1][0]
-		for edge in graph[left_node]:
-			if edge in grid_edge_list:
-				grid[y][0] = edge
-				grid_edge_list.remove(edge)
-				break
-			if edge in grid_corner_list:
-				grid[y][0] = edge
-				grid_corner_list.remove(edge)
-				break
-		else:
-			raise ValueError(f"no edge found for node {left_node} on x = 0")
-
-	# fill all edge until corner on y = 0
+		grid[y][0] = place(graph[grid[y - 1][0]] & border_set, unplaced, y, 0)
 	for x in range(1, size):
-		top_node = grid[0][x - 1]
-		for edge in graph[top_node]:
-			if edge in grid_edge_list:
-				grid[0][x] = edge
-				grid_edge_list.remove(edge)
-				break
-			if edge in grid_corner_list:
-				grid[0][x] = edge
-				grid_corner_list.remove(edge)
-				break
-		else:
-			raise ValueError(f"no edge found for node {top_node} on y = 0")
+		grid[0][x] = place(graph[grid[0][x - 1]] & border_set, unplaced, 0, x)
 
-	# iterate over grid [(1, 1), (1, 2), (2, 1), (2, 2), ...] and fill in the rest of the grid
 	for y in range(1, size):
 		for x in range(1, size):
-			top_node = grid[y - 1][x]
-			left_node = grid[y][x - 1]
-			for edge in graph[top_node]:
-				if edge in graph[left_node]:
-					if edge in grid_edge_list:
-						grid[y][x] = edge
-						grid_edge_list.remove(edge)
-						break
-					if edge in grid_center_list:
-						grid[y][x] = edge
-						grid_center_list.remove(edge)
-						break
-					if edge in grid_corner_list:
-						grid[y][x] = edge
-						grid_corner_list.remove(edge)
-						break
-			else:
-				raise ValueError(
-					f"no edge found for node {top_node} and {left_node} at ({y}, {x})"
-				)
+			top_neighbour_set = graph[grid[y - 1][x]]
+			left_neighbour_set = graph[grid[y][x - 1]]
+			grid[y][x] = place(top_neighbour_set & left_neighbour_set, unplaced, y, x)
 
 	return grid
 
 
 def solve(data: str) -> tuple[int, int]:
-	lines = data.splitlines()
+	grid = build_grid(build_graph(data.splitlines()))
 
-	graph = build_graph(lines)
-	grid = build_grid(graph)
-
-	grid_size = len(grid)
-	grid_center = grid[(grid_size - 1) // 2][(grid_size - 1) // 2]
-	p1 = grid_center
+	middle = len(grid) // 2
+	p1 = grid[middle][middle]
 
 	return (p1, 0)
 
