@@ -72,6 +72,46 @@ def solve_p1(data: str) -> int:
 	return grid[middle][middle]
 
 
+def all_grid_rot_and_flip(grid: list[list[int]]) -> list[list[list[int]]]:
+	rotations = [grid]
+	for _ in range(3):
+		rotations.append(list(zip(*rotations[-1][::-1], strict=True)))
+
+	flips = []
+	for r in rotations:
+		flips.append(r)
+		flips.append(r[::-1])
+		flips.append([row[::-1] for row in r])
+		flips.append([list(reversed(col)) for col in zip(*r, strict=True)])
+
+	return flips
+
+
+def solve_p2(
+	data: str,
+	anchor: dict[int, tuple[int, int]],
+	target_node: int,
+) -> tuple[int, int]:
+	graph = build_graph(data.splitlines())
+	grid = build_grid(graph)
+
+	for candidate in all_grid_rot_and_flip(grid):
+		pos = {
+			node: (y, x)
+			for y, row in enumerate(candidate)
+			for x, node in enumerate(row)
+		}
+		offset = anchor[1][0] - pos[1][0], anchor[1][1] - pos[1][1]
+		if all(
+			pos[node][0] + offset[0] == anchor[node][0]
+			and pos[node][1] + offset[1] == anchor[node][1]
+			for node in anchor
+		):
+			return pos[target_node][0] + offset[0], pos[target_node][1] + offset[1]
+
+	raise ValueError("no valid grid orientation found")
+
+
 test = """\
 7-8
 6-9,8
@@ -98,11 +138,21 @@ assert p1_expected == p1_got, (
 	f"part 1 test failed: expected {p1_expected}, got {p1_got}"
 )
 
+test_anchor = {1: (11, 20), 2: (10, 22), 3: (12, 20)}
+p2_expected = (12, 22)
+p2_got = solve_p2(test, test_anchor, 7)
+assert p2_expected == p2_got, (
+	f"part 2 test failed: expected {p2_expected}, got {p2_got}"
+)
+
 
 sys.path.append("../..")
 from get_data import get_data
 
+p2_anchor = {1: (47, 30), 2: (29, 59), 3: (56, 35)}
+p2_target_node = 2026
+
 data = get_data()
-p1, p2 = solve_p1(data), None
+p1, p2 = (solve_p1(data), solve_p2(data, p2_anchor, p2_target_node))
 print(f"part 1:\t{p1}")
-print(f"part 2:\t{p2}")
+print(f"part 2:\t{p2[0]},{p2[1]}")
