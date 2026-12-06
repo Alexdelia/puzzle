@@ -3,9 +3,10 @@
 import math
 import sys
 from collections import defaultdict
+from collections.abc import Iterable
 
 
-def build_graph(lines: list[str]) -> dict[int, set[int]]:
+def build_graph(lines: Iterable[str]) -> dict[int, set[int]]:
 	graph: dict[int, set[int]] = defaultdict(set)
 
 	for line in lines:
@@ -22,7 +23,8 @@ def validate_degree(graph: dict[int, set[int]]) -> None:
 	for node, neighbour_set in graph.items():
 		if len(neighbour_set) not in (2, 3, 4):
 			raise ValueError(
-				f"node {node} has {len(neighbour_set)} edges, which is invalid for a grid."
+				f"node {node} has {len(neighbour_set)} edges, "
+				"which is invalid for a grid."
 			)
 
 
@@ -63,13 +65,11 @@ def build_grid(graph: dict[int, set[int]]) -> list[list[int]]:
 	return grid
 
 
-def solve(data: str) -> tuple[int, int]:
+def solve_p1(data: str) -> int:
 	grid = build_grid(build_graph(data.splitlines()))
 
 	middle = len(grid) // 2
-	p1 = grid[middle][middle]
-
-	return (p1, 0)
+	return grid[middle][middle]
 
 
 test = """\
@@ -93,7 +93,7 @@ assert expected_edge == got_edges, (
 )
 
 p1_expected = 6
-p1_got = solve(test)
+p1_got = solve_p1(test)
 assert p1_expected == p1_got, (
 	f"part 1 test failed: expected {p1_expected}, got {p1_got}"
 )
@@ -102,6 +102,7 @@ assert p1_expected == p1_got, (
 sys.path.append("../..")
 from get_data import get_data
 
-p1, p2 = solve(get_data())
+data = get_data()
+p1, p2 = solve_p1(data), None
 print(f"part 1:\t{p1}")
 print(f"part 2:\t{p2}")
