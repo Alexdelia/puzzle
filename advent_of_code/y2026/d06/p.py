@@ -72,15 +72,16 @@ def solve(data: str) -> tuple[int, int]:
 	return (p1, 0)
 
 
-test_build_graph = """\
+test = """\
 7-8
 6-9,8
 1-4,6
 5-7,6,2
 9-2,4
 3-1
-8-3"""
-got_graph = build_graph(test_build_graph.splitlines())
+8-3
+"""
+got_graph = build_graph(test.splitlines())
 expected_node = 9
 expected_edge = 12
 assert expected_node == len(got_graph), (
@@ -91,22 +92,10 @@ assert expected_edge == got_edges, (
 	f"build_graph test failed: expected {expected_edge} edges, got {got_edges}"
 )
 
-test = """\
-7-8
-6-9,8
-1-4,6
-5-7,6,2
-9-2,4
-3-1
-8-3
-"""
-expected = (6, 0)
-got = solve(test)
-assert expected[0] == got[0], (
-	f"part 1 test failed: expected {expected[0]}, got {got[0]}"
-)
-assert expected[1] == got[1], (
-	f"part 2 test failed: expected {expected[1]}, got {got[1]}"
+p1_expected = 6
+p1_got = solve(test)
+assert p1_expected == p1_got, (
+	f"part 1 test failed: expected {p1_expected}, got {p1_got}"
 )
 
 
