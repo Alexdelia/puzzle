@@ -1,25 +1,36 @@
 #!/usr/bin/env python3
 
 import sys
+from math import isqrt
+
+p2_offset = 100000000000000
 
 
-def solve(data: str) -> tuple[str, int]:
+def char_at(seed: str, p: int) -> str:
+	if p < len(seed):
+		return seed[p]
+
+	m = p - len(seed)
+	k = (isqrt(8 * m + 1) - 1) // 2
+	o = m - k * (k + 1) // 2
+
+	return char_at(seed, 2 * k - o)
+
+
+def solve(data: str) -> tuple[str, str]:
 	lines = data.splitlines()
 
 	seed = lines[0].split(": ")[1]
 	password_start = int(lines[1].split(": ")[1])
 	password_length = int(lines[2].split(": ")[1])
 
-	i = 0
-	while len(seed) < password_start + password_length:
-		substring = seed[i : i + i + 1]
-		seed += substring[::-1]
+	p1 = "".join(char_at(seed, password_start - 1 + i) for i in range(password_length))
+	p2 = "".join(
+		char_at(seed, password_start + p2_offset - 1 + i)
+		for i in range(password_length)
+	)
 
-		i += 1
-
-	p1 = seed[password_start - 1 : password_start - 1 + password_length]
-
-	return (p1, 0)
+	return (p1, p2)
 
 
 test = """\
@@ -27,7 +38,7 @@ Seed: abcde
 Password start: 60
 Password length: 8
 """
-expected = ("dceacbed", 0)
+expected = ("dceacbed", "edebcaac")
 got = solve(test)
 assert expected[0] == got[0], (
 	f"part 1 test failed: expected {expected[0]}, got {got[0]}"
