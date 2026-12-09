@@ -94,6 +94,7 @@
                       scipy==1.9.2
                       aocd
                       tqdm
+                      ortools
                     '';
                   };
                 };
